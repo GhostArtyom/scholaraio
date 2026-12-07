@@ -84,6 +84,9 @@ def test_scan_shares_ignores_and_keeps_reports_local(tmp_path: Path, drive: str)
     ]
     for directory in directories:
         directory.mkdir(parents=True)
+    many_body = source / "Many Body" / "Subtopic"
+    many_body.mkdir(parents=True)
+    (many_body / "paper.PDF").write_bytes(b"many-body candidate")
     (directories[0] / "new.PDF").write_bytes(b"new candidate")
     (directories[1] / "renamed.pdf").write_bytes(b"new candidate")
     (directories[0] / "old.pdf").write_bytes(b"ignored content")
@@ -101,15 +104,18 @@ def test_scan_shares_ignores_and_keeps_reports_local(tmp_path: Path, drive: str)
         assert result.returncode == 0, result.stderr
         report = json.loads((skill / "state" / "report.json").read_text(encoding="utf-8"))
         assert report["first_scan"] is first_scan
-        assert report["source_pdf_count"] == 4
-        assert report["unique_pdf_count"] == 3
-        assert len(report["candidates"]) == 1
-        assert len(report["candidates"][0]["paths"]) == 2
-        assert report["candidates"][0]["new_since_last_scan"] is first_scan
+        assert report["source_pdf_count"] == 5
+        assert report["unique_pdf_count"] == 4
+        assert len(report["candidates"]) == 2
+        assert sorted(len(candidate["paths"]) for candidate in report["candidates"]) == [1, 2]
         assert sum(file["ignored"] for file in report["files"]) == 1
-        assert all(not path["relative_path"].startswith("/") for path in report["candidates"][0]["paths"])
+        for candidate in report["candidates"]:
+            assert candidate["new_since_last_scan"] is first_scan
+            assert all(not path["relative_path"].startswith("/") for path in candidate["paths"])
     markdown = (skill / "state" / "candidates.md").read_text(encoding="utf-8")
-    assert report["candidates"][0]["paths"][0]["relative_path"] in markdown
+    for candidate in report["candidates"]:
+        assert candidate["paths"][0]["relative_path"] in markdown
+    assert "Many Body/Subtopic/paper.PDF" in markdown
     assert str(source) not in markdown
     assert (skill / "ignored.json").read_text(encoding="utf-8") == ignored
     assert not (skill / "state" / "ignored.json").exists()

@@ -1,6 +1,6 @@
 ---
 name: new-papers
-description: Use for “检查新论文”, “入库新论文”, or “解析新论文” in the Brainstorming Error Correction, Trapped-Ion, and Neutral-Atom folders. Run only on request.
+description: Use for “检查新论文”, “入库新论文”, or “解析新论文” in the Brainstorming Error Correction, Trapped-Ion, Neutral-Atom, and Many Body folders. Run only on request.
 ---
 # 处理 Brainstorming 新论文
 
@@ -46,6 +46,7 @@ bash .claude/skills/new-papers/scripts/scan.sh
 | `Error Correction/` | `error-correction` |
 | `Architecture/3.Trapped-Ion/` | `trapped-ion` |
 | `Architecture/4.Neutral-Atom/` | `neutral-atom` |
+| `Many Body/` | `many-body` |
 
 标题和摘要显示另一个已有工作区更合适时，在批次报告中说明理由并提出建议，本批次照默认归类，不暂停入库或自行修改映射。默认工作区不存在或来源不明确时，按主题匹配，找不到就归入已有的 `misc`。若 `misc` 也不存在，留在主库并报告，不自动创建工作区。
 
@@ -59,7 +60,7 @@ bash .claude/skills/new-papers/scripts/scan.sh
 
 ## 源目录的论文 PDF 命名
 
-三个目录统一用 `作者 - 论文标题.pdf`，保留原题措辞、大小写和缩写，标题内的冒号写作 `꞉`（U+A789）。不默认加年份、会议名或 DOI；用户要求标记 arXiv 版时在 `.pdf` 前加 ` arXiv`。缺少该后缀不代表正式发表。
+上表所列目录统一用 `作者 - 论文标题.pdf`，保留原题措辞、大小写和缩写，标题内的冒号写作 `꞉`（U+A789）。不默认加年份、会议名或 DOI；用户要求标记 arXiv 版时在 `.pdf` 前加 ` arXiv`。缺少该后缀不代表正式发表。
 
 单作者可用全名，双作者用 `姓 & 姓`，三作者用 `姓, 姓 & 姓`，四位及以上默认用 `首作者姓, et al.`。保留重音符号、团体名和中文姓名；中文作者可用 `, 等` 缩写。
 
@@ -68,7 +69,7 @@ bash .claude/skills/new-papers/scripts/scan.sh
 - Murali
 - Lukin
 
-仅用于在这三个目录新保存论文或按要求提出改名方案。扫描、入库和解析不改名或覆盖源文件；缺少作者前缀也可能是论文。此规则不用于非论文材料、主库目录或解析文件。
+仅用于在上述来源目录新保存论文或按要求提出改名方案。扫描、入库和解析不改名或覆盖源文件；缺少作者前缀也可能是论文。此规则不用于非论文材料、主库目录或解析文件。
 
 ## 忽略记录与本地状态
 

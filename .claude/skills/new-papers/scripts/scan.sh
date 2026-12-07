@@ -12,6 +12,7 @@ source_dirs=(
   "$brainstorming_root/Error Correction"
   "$brainstorming_root/Architecture/3.Trapped-Ion"
   "$brainstorming_root/Architecture/4.Neutral-Atom"
+  "$brainstorming_root/Many Body"
 )
 
 for dependency in jq sha256sum find sort stat; do
