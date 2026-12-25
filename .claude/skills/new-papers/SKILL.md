@@ -68,6 +68,7 @@ bash .claude/skills/new-papers/scripts/scan.sh
 
 - Murali
 - Lukin
+- Cong
 
 仅用于在上述来源目录新保存论文或按要求提出改名方案。扫描、入库和解析不改名或覆盖源文件；缺少作者前缀也可能是论文。此规则不用于非论文材料、主库目录或解析文件。
 
