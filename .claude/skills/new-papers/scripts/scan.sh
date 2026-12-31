@@ -8,6 +8,7 @@ source "$skill_dir/scripts/paths.sh"
 brainstorming_root=$(select_brainstorming_root)
 watch_dir="$skill_dir/state"
 library_dir="$repo_dir/data/libraries/papers"
+hash_table=${SCHOLARAIO_PDF_HASH_TABLE:-"$repo_dir/workspace/_system/output/ingested-pdf-hashes.json"}
 source_dirs=(
   "$brainstorming_root/Error Correction"
   "$brainstorming_root/Architecture/3.Trapped-Ion"
@@ -62,10 +63,20 @@ ignored_file="$skill_dir/ignored.json"
 [[ -f "$ignored_file" ]] || ignored_file="$scratch_dir/empty.json"
 echo '[]' > "$scratch_dir/empty.json"
 echo '{"files": []}' > "$scratch_dir/initial-report.json"
+if [[ -s "$hash_table" ]]; then
+  jq -e 'type == "object" and (.schema_version == 1) and (.files | type == "object")' "$hash_table" >/dev/null || {
+    echo "Invalid PDF hash table: $hash_table" >&2
+    exit 1
+  }
+else
+  echo '{"schema_version":1,"files":{}}' > "$scratch_dir/hash-table.json"
+  hash_table="$scratch_dir/hash-table.json"
+fi
 
 jq -n --slurpfile sources "$scratch_dir/sources.jsonl" \
   --slurpfile library "$scratch_dir/library.jsonl" \
   --slurpfile metadata "$scratch_dir/metadata.jsonl" \
+  --slurpfile hash_table "$hash_table" \
   --slurpfile previous "$previous_report" --slurpfile ignored "$ignored_file" \
   --arg brainstorming_root "$brainstorming_root" \
   --arg scanned_at "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" '
@@ -77,6 +88,8 @@ jq -n --slurpfile sources "$scratch_dir/sources.jsonl" \
   ($sources | sort_by(.sha256) | group_by(.sha256) | map(
     . as $copies | .[0] as $file |
     [$library[] | select(.sha256 == $file.sha256) | {reason: "sha256", path}] as $exact |
+    ([$hash_table[0].files[$file.sha256] // null | select(. != null) |
+      {reason: "sha256", paper_id, title, year}]) as $recorded |
     [$metadata[] | . as $record |
       [$copies[] | .path | stem | normal] as $names |
       [$copies[] | .path | stem | split(" - ") | .[-1] | normal] as $titles |
@@ -92,7 +105,7 @@ jq -n --slurpfile sources "$scratch_dir/sources.jsonl" \
       relative_path: (.path | ltrimstr($brainstorming_root + "/"))})),
      new_since_last_scan: ([$old_files[] | select(.sha256 == $file.sha256)] | length == 0),
      ignored: (($ignored_hashes | index($file.sha256)) != null),
-     library_matches: ($exact + $possible)}
+     library_matches: ((if ($exact | length) > 0 then $exact else $recorded end) + $possible)}
   )) as $files |
   {scanned_at: $scanned_at, brainstorming_root: $brainstorming_root,
    first_scan: ($previous[0].scanned_at? == null),

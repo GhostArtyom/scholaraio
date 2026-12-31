@@ -28,14 +28,32 @@ bash .claude/skills/new-papers/scripts/scan.sh
 
 扫描覆盖下表的来源目录及子目录，只读取 PDF（扩展名不区分大小写）和库中元数据，不解析正文、不调用 API、不移动源文件。结果见本技能下的 `state/report.json` 和 `state/candidates.md`。
 
-1. 按 SHA-256 合并内容相同的文件。`library_matches` 的 `sha256` 表示内容已在库中；`source_file` 或 `title` 只是线索，须核验库中元数据，仍不能确认的列为候选。
+1. 按 SHA-256 合并内容相同的文件。当前主库 PDF 和持久哈希表中的 SHA-256 匹配都表示内容已入库；`source_file` 或 `title` 只是线索，须核验库中元数据，仍不能确认的列为候选。
 2. 按目录分组展示 `candidates` 和待核验项目，保留编号、文件名、相对路径与修改时间；列表过长时给清单链接与数量。首次扫描称“尚未确认入库的现有 PDF”；后续区分新增内容和前次待处理项。修改时间不代表存入时间。
+
+## 持久 PDF 哈希表
+
+持久表默认位于 `workspace/_system/output/ingested-pdf-hashes.json`，只保存 PDF SHA-256、论文 ID、目录名、标题和年份，不保存本机绝对路径。`workspace/` 已被 Git 忽略；两台机器可将该 JSON 单独放入私有同步目录，并在两边设置相同的 `SCHOLARAIO_PDF_HASH_TABLE` 路径。为避免同时写入冲突，一次由一台机器更新。
+
+首次建立表或补入已有主库 PDF 时运行：
+
+```bash
+bash .claude/skills/new-papers/scripts/record-ingested-pdf.sh --scan-library data/libraries/papers
+```
+
+每篇新 PDF 确认已成功入库并解析到主库 `meta.json` 后，更新源 PDF 的哈希映射：
+
+```bash
+bash .claude/skills/new-papers/scripts/record-ingested-pdf.sh "<源 PDF 路径>" "<主库论文目录>/meta.json"
+```
+
+只记录已成功入库或已核实去重到主库记录的 PDF。失败、pending、待核实文件和课件等非论文不写入表。相同 SHA-256 已有映射时保留原论文 ID，若出现不同 ID 则停止写入并报告冲突。
 
 ## 入库
 
 获得授权后，按[入库技能](../ingest/SKILL.md)处理。仅将选中的 PDF 复制到配置的 inbox，保留原件且不覆盖同名文件。检查其他 inbox，必要时用独立配置隔离批次，再运行 `uv run scholaraio pipeline ingest`。MinerU 不可用、失败或 token 过期时立即告知用户并暂停 PDF 解析；未经授权不得切换解析器。
 
-记录本批次“源文件 → 库中 UUID”。以实际写入或去重后核实的库中记录为准；失败和 pending 保留为待处理，下次扫描仍按实际库记录核验。
+记录本批次“源文件 → 库中 UUID”。以实际写入或去重后核实的库中记录为准；每条成功记录随后调用上面的哈希脚本。失败和 pending 保留为待处理，不写入哈希表，下次扫描仍按实际库记录核验。
 
 ### 归入已有工作区
 

@@ -22,6 +22,10 @@ Older roots such as `data/inbox/` and `data/papers/` are migration inputs, not n
 
 If the LLM metadata request times out, ingest keeps the regex-extracted title and immediately continues with online scholarly lookup. Crossref, OpenAlex, and Semantic Scholar remain the primary sources. If none resolves a publisher DOI, ScholarAIO searches official arXiv metadata by title, validates the candidate against the local title plus available author/year context, and uses its publisher DOI or arXiv ID. arXiv DataCite identifiers such as `10.48550/arXiv.*` are not treated as publisher DOIs. `--no-api` disables this online fallback.
 
+## Local PDF Hash List
+
+The `new-papers` skill maintains a portable local file at `workspace/_system/output/ingested-pdf-hashes.json`. It maps PDF SHA-256 values to verified paper IDs, directory names, titles, and years. The file stays outside Git through the existing `workspace/` ignore rule. Set `SCHOLARAIO_PDF_HASH_TABLE` to a file in a private shared folder when two machines need the same history, and update it from one machine at a time. The scan reads this file before listing candidates. Successful ingests and verified duplicate matches are added through the skill's `record-ingested-pdf.sh` helper. See the [new-papers skill](../../.claude/skills/new-papers/SKILL.md) for the commands.
+
 ## Publisher PDF Fetch
 
 When your current network has legitimate access to a publisher PDF, use `fetch-pdf` instead of manually downloading the file:
